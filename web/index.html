@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Customer Segmentation AI — K-Means Clustering Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card-bg: rgba(23, 30, 48, 0.7);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-glow: rgba(99, 102, 241, 0.25);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --c0: #60a5fa;
+      --c1: #34d399;
+      --c2: #f472b6;
+      --c3: #fbbf24;
+      --c4: #a78bfa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.08) 0px, transparent 50%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff 30%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: rgba(52, 211, 153, 0.1);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      color: #34d399;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+      animation: pulseAnim 2s infinite;
+    }
+
+    @keyframes pulseAnim {
+      0% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.2); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(99, 102, 241, 0.4);
+    }
+
+    .metric-label {
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 30px;
+      font-weight: 700;
+      margin-top: 6px;
+      color: #fff;
+    }
+
+    .metric-sub {
+      color: var(--text-muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px;
+      backdrop-filter: blur(12px);
+    }
+
+    .panel-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Chart Container */
+    .chart-container {
+      position: relative;
+      height: 420px;
+      width: 100%;
+    }
+
+    /* Form Controls */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .form-value-badge {
+      color: var(--accent);
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    /* Quick Presets */
+    .presets-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .presets-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--card-border);
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .preset-btn:hover {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Prediction Result Box */
+    .result-box {
+      background: rgba(11, 15, 25, 0.75);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 18px;
+      transition: all 0.3s;
+    }
+
+    .persona-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .persona-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .persona-desc {
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* Table Section */
+    .table-container {
+      overflow-x: auto;
+      margin-top: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th {
+      background: rgba(255, 255, 255, 0.03);
+      padding: 12px 14px;
+      color: var(--text-muted);
+      font-weight: 600;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .cluster-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Diagnostics Tab */
+    .tabs-header {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: rgba(99, 102, 241, 0.15);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .img-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 16px;
+    }
+
+    .img-card {
+      background: rgba(11, 15, 25, 0.6);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .img-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+    }
+
+    .img-title {
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 8px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 class="brand-title">Customer Segmentation AI Studio</h1>
+        <p class="brand-subtitle">Unsupervised K-Means Machine Learning Clustering & Real-Time Behavioral Inference</p>
+      </div>
+      <div class="status-badge">
+        <span class="pulse"></span>
+        Model Live & Serving (K=5)
+      </div>
+    </header>
+
+    <!-- Metrics Header -->
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">Dataset Records</div>
+        <div class="metric-value">200</div>
+        <div class="metric-sub">Mall Customer Dataset</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Optimal Clusters (K)</div>
+        <div class="metric-value" style="color: #60a5fa;">5</div>
+        <div class="metric-sub">Elbow & Silhouette Derived</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Silhouette Score</div>
+        <div class="metric-value" style="color: #34d399;">0.5547</div>
+        <div class="metric-sub">Strong Cluster Separation</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Final Inertia (WCSS)</div>
+        <div class="metric-value" style="color: #fbbf24;">65.57</div>
+        <div class="metric-sub">Minimized Sum of Squares</div>
+      </div>
+    </div>
+
+    <!-- Main Section -->
+    <div class="main-grid">
+      <!-- Live Scatter Chart Panel -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>📊 Live Customer Segment Distribution</span>
+        </div>
+        <div class="chart-container">
+          <canvas id="clusterChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Real-Time Inference Panel -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>🎯 Real-Time Customer Predictor</span>
+        </div>
+
+        <div class="presets-title">Quick Customer Presets</div>
+        <div class="presets-container">
+          <button class="preset-btn" onclick="applyPreset(88, 85)">💎 VIP High Spender</button>
+          <button class="preset-btn" onclick="applyPreset(95, 15)">🛡️ Affluent Saver</button>
+          <button class="preset-btn" onclick="applyPreset(22, 82)">🛍️ Trend Shopper</button>
+          <button class="preset-btn" onclick="applyPreset(20, 15)">🏷️ Budget Conscious</button>
+          <button class="preset-btn" onclick="applyPreset(55, 50)">👥 Mainstream Average</button>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">
+            <span>Annual Income (k$)</span>
+            <span class="form-value-badge" id="incomeVal">$70k</span>
+          </div>
+          <input type="range" id="incomeInput" min="15" max="140" value="70" oninput="updatePrediction()">
+        </div>
+
+        <div class="form-group">
+          <div class="form-label">
+            <span>Spending Score (1-100)</span>
+            <span class="form-value-badge" id="spendingVal">75 / 100</span>
+          </div>
+          <input type="range" id="spendingInput" min="1" max="99" value="75" oninput="updatePrediction()">
+        </div>
+
+        <div class="result-box" id="resultBox">
+          <div class="persona-badge" id="clusterBadge" style="background: rgba(52, 211, 153, 0.2); color: #34d399;">
+            Cluster 1
+          </div>
+          <div class="persona-title" id="personaTitle">High Income, High Spending</div>
+          <div class="persona-desc" id="personaStrategy">
+            <strong>Recommended Strategy:</strong> Prime target for high-end product launches, luxury memberships, VIP loyalty tiers, and personalized concierge services.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cluster Persona Profiles Table -->
+    <div class="panel" style="margin-bottom: 24px;">
+      <div class="panel-title">
+        <span>📑 Cluster Persona Statistics & Marketing Strategy</span>
+      </div>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Cluster</th>
+              <th>Customer Count</th>
+              <th>Avg Age</th>
+              <th>Avg Annual Income</th>
+              <th>Avg Spending Score</th>
+              <th>Retail Persona & Business Strategy</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="cluster-tag" style="color: var(--c0)"><span class="dot" style="background: var(--c0)"></span>Cluster 0</span></td>
+              <td><strong>81</strong> (40.5%)</td>
+              <td>42.7 yrs</td>
+              <td>$55.30k</td>
+              <td>49.52 / 100</td>
+              <td><strong>Standard / Mainstream:</strong> Core stable audience. Maintain retention with moderate promotions and standard rewards.</td>
+            </tr>
+            <tr>
+              <td><span class="cluster-tag" style="color: var(--c1)"><span class="dot" style="background: var(--c1)"></span>Cluster 1</span></td>
+              <td><strong>39</strong> (19.5%)</td>
+              <td>32.7 yrs</td>
+              <td>$86.54k</td>
+              <td>82.13 / 100</td>
+              <td><strong>Target / High-Value Champions:</strong> Premium shoppers with high purchasing power. Target with exclusive releases and luxury items.</td>
+            </tr>
+            <tr>
+              <td><span class="cluster-tag" style="color: var(--c2)"><span class="dot" style="background: var(--c2)"></span>Cluster 2</span></td>
+              <td><strong>22</strong> (11.0%)</td>
+              <td>25.3 yrs</td>
+              <td>$25.73k</td>
+              <td>79.36 / 100</td>
+              <td><strong>Trend Seekers / Careless:</strong> Young, impulsive buyers. Focus on trend-driven fashion, installment plans, and flash deals.</td>
+            </tr>
+            <tr>
+              <td><span class="cluster-tag" style="color: var(--c3)"><span class="dot" style="background: var(--c3)"></span>Cluster 3</span></td>
+              <td><strong>35</strong> (17.5%)</td>
+              <td>41.1 yrs</td>
+              <td>$88.20k</td>
+              <td>17.11 / 100</td>
+              <td><strong>Affluent Savers / Careful:</strong> High earners who spend conservatively. Market premium quality, durability, and investment value.</td>
+            </tr>
+            <tr>
+              <td><span class="cluster-tag" style="color: var(--c4)"><span class="dot" style="background: var(--c4)"></span>Cluster 4</span></td>
+              <td><strong>23</strong> (11.5%)</td>
+              <td>45.2 yrs</td>
+              <td>$26.30k</td>
+              <td>20.91 / 100</td>
+              <td><strong>Budget Conscious / Sensible:</strong> Price-sensitive segment. Engage with clearance sales, value packs, and steep discount coupons.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Diagnostic Visualizations -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>📈 Model Diagnostics & Diagnostic Plots</span>
+      </div>
+      <div class="img-preview-grid">
+        <div class="img-card">
+          <img src="/output/elbow_plot.png" alt="Elbow Method Curve">
+          <div class="img-title">Elbow Method (WCSS vs K) — Inflection at K=5</div>
+        </div>
+        <div class="img-card">
+          <img src="/output/silhouette_plot.png" alt="Silhouette Score Curve">
+          <div class="img-title">Silhouette Analysis — Peak Score 0.5547 at K=5</div>
+        </div>
+        <div class="img-card">
+          <img src="/output/clusters.png" alt="2D Clusters Plot">
+          <div class="img-title">Final Clustered Customer Map with Centroids</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let chartInstance = null;
+    let datasetPoints = [];
+    let centroidsData = [];
+
+    const clusterColors = {
+      0: '#60a5fa', // Blue
+      1: '#34d399', // Emerald
+      2: '#f472b6', // Pink
+      3: '#fbbf24', // Amber
+      4: '#a78bfa'  // Purple
+    };
+
+    const strategies = {
+      0: "<strong>Recommended Strategy:</strong> Core demographic. Retain customer loyalty with moderate seasonal promotions, brand engagement, and point reward programs.",
+      1: "<strong>Recommended Strategy:</strong> Prime target for high-margin products, luxury memberships, VIP loyalty tiers, and personalized white-glove service.",
+      2: "<strong>Recommended Strategy:</strong> Young demographic driven by impulse and trends. Market trendy products, social media campaigns, and flexible buy-now-pay-later options.",
+      3: "<strong>Recommended Strategy:</strong> Wealthy yet conservative shoppers. Emphasize durability, quality assurance, long-term ROI, and exclusive premium value.",
+      4: "<strong>Recommended Strategy:</strong> Budget-conscious shoppers. Offer discount bundles, clearance event notifications, and cost-effective everyday value items."
+    };
+
+    async function init() {
+      try {
+        const res = await fetch('/api/data');
+        const data = await res.json();
+        datasetPoints = data.records || [];
+        centroidsData = data.centroids || [];
+        renderChart();
+        updatePrediction();
+      } catch (err) {
+        console.error("Error loading data:", err);
+      }
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('clusterChart').getContext('2d');
+      
+      const clusterDatasets = [0, 1, 2, 3, 4].map(cId => {
+        const pts = datasetPoints
+          .filter(d => d.Cluster === cId)
+          .map(d => ({ x: d['Annual Income (k$)'], y: d['Spending Score (1-100)'], age: d.Age, id: d.CustomerID }));
+        return {
+          label: `Cluster ${cId}`,
+          data: pts,
+          backgroundColor: clusterColors[cId] + 'b3',
+          borderColor: clusterColors[cId],
+          borderWidth: 1,
+          pointRadius: 5.5,
+          pointHoverRadius: 8
+        };
+      });
+
+      // Add Centroids
+      const centroidPts = centroidsData.map(c => ({ x: c.income, y: c.spending, label: `Centroid ${c.cluster_id}` }));
+      clusterDatasets.push({
+        label: 'Centroids (C0-C4)',
+        data: centroidPts,
+        backgroundColor: '#ffffff',
+        borderColor: '#fbbf24',
+        borderWidth: 2,
+        pointStyle: 'crossRot',
+        pointRadius: 9,
+        pointHoverRadius: 11
+      });
+
+      // Add Real-time Candidate Point
+      clusterDatasets.push({
+        label: '🎯 Target Customer',
+        data: [{ x: 70, y: 75 }],
+        backgroundColor: '#ef4444',
+        borderColor: '#ffffff',
+        borderWidth: 2,
+        pointRadius: 10,
+        pointHoverRadius: 13,
+        pointStyle: 'circle'
+      });
+
+      chartInstance = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets: clusterDatasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 300 },
+          scales: {
+            x: {
+              title: { display: true, text: 'Annual Income (k$)', color: '#94a3b8', font: { weight: 'bold' } },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: { color: '#94a3b8' }
+            },
+            y: {
+              title: { display: true, text: 'Spending Score (1-100)', color: '#94a3b8', font: { weight: 'bold' } },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: { color: '#94a3b8' }
+            }
+          },
+          plugins: {
+            legend: {
+              labels: { color: '#e2e8f0', boxWidth: 12, usePointStyle: true }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const pt = context.raw;
+                  return `Income: $${pt.x}k | Spending: ${pt.y}/100`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function updatePrediction() {
+      const income = parseFloat(document.getElementById('incomeInput').value);
+      const spending = parseFloat(document.getElementById('spendingInput').value);
+
+      document.getElementById('incomeVal').innerText = `$${income}k`;
+      document.getElementById('spendingVal').innerText = `${spending} / 100`;
+
+      // Update target point in chart
+      if (chartInstance && chartInstance.data.datasets.length > 6) {
+        chartInstance.data.datasets[6].data = [{ x: income, y: spending }];
+        chartInstance.update();
+      }
+
+      try {
+        const response = await fetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ income, spending })
+        });
+        const res = await response.json();
+        
+        const cId = res.cluster_id;
+        const color = clusterColors[cId] || '#34d399';
+
+        const badge = document.getElementById('clusterBadge');
+        badge.innerText = `Cluster ${cId}`;
+        badge.style.background = color + '26';
+        badge.style.color = color;
+
+        document.getElementById('personaTitle').innerText = res.cluster_persona;
+        document.getElementById('personaStrategy').innerHTML = strategies[cId] || "";
+
+        const resultBox = document.getElementById('resultBox');
+        resultBox.style.borderColor = color + '66';
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function applyPreset(income, spending) {
+      document.getElementById('incomeInput').value = income;
+      document.getElementById('spendingInput').value = spending;
+      updatePrediction();
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
