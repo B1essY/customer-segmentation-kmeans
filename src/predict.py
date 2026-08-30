@@ -4,7 +4,14 @@ Loads trained KMeans model & scaler to predict customer segment for new data poi
 """
 
 import os
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["MKL_NUM_THREADS"] = "1"
+
 import sys
+import warnings
+warnings.filterwarnings("ignore")
+
 import argparse
 import numpy as np
 import pandas as pd
